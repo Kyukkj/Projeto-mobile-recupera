@@ -47,36 +47,26 @@ if(process.env.NODE_ENV==="production"){
     sessionConfig.cookie.sameSite="none"; // Permite cookir entre dominios diferentes
     sessionConfig.cookie.secure = true; // Cookie só trafega em HTTPS
 } else {
-    // Em desenvolvimentro (HTTP local): configuração mais permissiva
-    sessionConfig.cookie.sameSite="lax"; // Proteção moderada CSRF
-    sessionConfig.cookie.secure = false; // Aceita HTTP (localhost não tem HTTPS)
+    
+    sessionConfig.cookie.sameSite="lax"; 
+    sessionConfig.cookie.secure = false; 
 };
 
-app.use(session(sessionConfig)); // Aplica a configuração de sessão (CORRIGIDO)
+app.use(session(sessionConfig)); 
 
-
-
-// Primeira Rota (PRINCIPAL)
-app.get("/",(req,res)=>{
-    // O primeiro parametro é o caminho, o segundo é a função de callback
-    // req - objeto com os dados da requisição (vem do servidor)
-    // res - objeto para enviar a resposta (vai para o user/site/app)
-    res.send("API TechEduca Mobile funcionando"); 
-});
 
 // Rota de Cadastro
 app.post("/cadastro", async (req,res) => {
     try{ 
-        // 1 - Extrai os campos enviados no corpo da requisição (JSON)
         const{nome,email,senha} = req.body
         console.log(req.body);
         
-        // 2 - Verifica se algum campo obrigatório está vazio
+        
         if(!nome || !email || !senha){
             return res.status(400).json({erro: "Preencha todos os campos"})
         }
 
-        // 3 - Consulta o banco: já existe usuário com esse e-mail
+       
         const [rows]  = await conexao.execute(
             "SELECT id FROM tb_usuarios WHERE email=?", [email]
         );
@@ -85,10 +75,10 @@ app.post("/cadastro", async (req,res) => {
             return res.status(409).json({erro:"E-mail já cadastrado"})
         };
 
-        // 4 - Criptografa a senha (10 = fator de custo hash)
+       
         const senhaHash = await bcrypt.hash(senha,10);
 
-        // 5 - Insere um novo usuário no banco com senha criptografada
+       
 
         const sql = `INSERT INTO tb_usuarios
                     (nome,email,senha)
@@ -100,67 +90,6 @@ app.post("/cadastro", async (req,res) => {
         console.log(erro);
         res.status(500).json({erro: "Erro ao cadastrar usuário!"})
     }
-})
-
-// Rota de Login
-app.post("/login",async (req,res)=>{
-    try{
-        const {email,senha} = req.body || {};
-        
-        if(!email || !senha){
-            return res.status(400).json({erro: "Preencha todos os campos"})
-        }
-
-        const sql = `SELECT * FROM tb_usuarios
-                    WHERE email=?`
-
-        const [resultado] = await conexao.execute(sql,[email])
-
-        
-        if(resultado.length === 0){
-            return res.status(401).json({mensagem: "Usuário ou senha inválidos!"})
-        }
-
-        const usuario = resultado[0]    
-            // pega o primeiro e único resultado do SQL
-        
-        const senhaCorreta = await bcrypt.compare(senha,usuario.senha) 
-            //compara a senha que usuário informou com a senha criptograda do banco
-
-        
-        if(!senhaCorreta){
-            // senha hash for diferente da senha digitada
-            return res.status(401).json({erro: "Senha inválida"});
-            // 401 - acesso não autorizado
-        };
-    
-        res.json({mensagem: "Login realizado com sucesso!"});
-    
-    } catch(erro){
-        console.log("Erro no Login: ",erro)
-        res.status(500).json({erro: "Erro ao cadastrar usuário"})
-    }
-})
-
-// Rota de Contato
-app.post("/contato",async (req,res)=>{
-    try{
-        const {nome, email, mensagem} = req.body
-
-        if(!nome || !email || !mensagem){
-            return res.status(400).json({erro: "Preencha todos os campos"});
-        }
-
-        const sql = `INSERT INTO tb_mensagem(nome,email,mensagem)
-                    VALUES(?,?,?)`
-                    
-        await conexao.execute(sql,[nome,email,mensagem])
-        res.json({mensagem: "Mensagem enviada com sucesso!"});
-
-    } catch(erro){
-        res.status(500).json({erro:"Erro ao enviar mensagem"});
-    }
-
 })
 
 // Iniciando o Servidor na porta 3000
